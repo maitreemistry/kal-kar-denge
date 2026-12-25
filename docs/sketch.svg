@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <pattern id="paper" width="1200" height="34" patternUnits="userSpaceOnUse">
+      <rect width="1200" height="34" fill="#fffdf6"/>
+      <line x1="0" y1="33" x2="1200" y2="33" stroke="#dbe7f3" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#e8590c" stroke-width="2"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive; fill: #2b2b2b; }
+      .ink { fill: none; stroke: #2b2b2b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .orange { fill: none; stroke: #e8590c; stroke-width: 2.2; stroke-linecap: round; }
+      .note { fill: #e8590c; font-size: 17px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 12px; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#paper)"/>
+  <line x1="40" y1="0" x2="40" y2="900" stroke="#f3b6b6" stroke-width="2"/>
+
+  <!-- ===== PHONE FRAME ===== -->
+  <g filter="url(#rough)">
+    <rect x="70" y="30" width="440" height="840" rx="38" class="ink" stroke-width="3"/>
+    <line x1="245" y1="50" x2="335" y2="50" class="ink" stroke-width="4"/>
+    <!-- language dropdown -->
+    <rect x="372" y="72" width="118" height="34" rx="10" class="ink"/>
+    <!-- mic -->
+    <circle cx="290" cy="215" r="56" class="ink" stroke-width="3" fill="#ffe8cc"/>
+    <circle cx="290" cy="215" r="70" class="orange" stroke-dasharray="6 8"/>
+    <!-- textarea -->
+    <rect x="95" y="318" width="390" height="62" rx="12" class="ink"/>
+    <!-- reply bubble -->
+    <path d="M95,398 h390 a10,10 0 0 1 10,10 v38 a10,10 0 0 1 -10,10 h-360 l-18,14 l2,-14 h-14 a10,10 0 0 1 -10,-10 v-38 a10,10 0 0 1 10,-10z" class="ink" fill="#fff4e6"/>
+    <!-- stats -->
+    <rect x="95" y="486" width="120" height="52" rx="10" class="ink"/>
+    <rect x="230" y="486" width="120" height="52" rx="10" class="ink"/>
+    <rect x="365" y="486" width="120" height="52" rx="10" class="ink"/>
+    <!-- task card 1 -->
+    <rect x="95" y="556" width="390" height="214" rx="14" class="ink"/>
+    <circle cx="117" cy="583" r="9" class="ink"/>
+    <rect x="410" y="570" width="58" height="24" rx="12" class="ink" fill="#ffe3e3"/>
+    <rect x="118" y="650" width="12" height="12" class="ink"/>
+    <rect x="118" y="675" width="12" height="12" class="ink"/>
+    <rect x="118" y="700" width="12" height="12" class="ink"/>
+    <rect x="115" y="735" width="120" height="26" rx="13" class="ink"/>
+    <rect x="245" y="735" width="140" height="26" rx="13" class="ink"/>
+    <!-- task card 2 -->
+    <rect x="95" y="784" width="390" height="58" rx="14" class="ink"/>
+    <circle cx="117" cy="813" r="9" class="ink"/>
+    <rect x="410" y="801" width="58" height="24" rx="12" class="ink" fill="#fff3bf"/>
+  </g>
+
+  <!-- phone text -->
+  <text x="95" y="98" font-size="27" font-weight="bold">Kal Kar Denge 😅</text>
+  <text x="383" y="95" class="small">Hinglish ▾</text>
+  <text x="95" y="130" class="small" fill="#777">Bol do. Baaki hum kar denge.</text>
+  <text x="290" y="232" font-size="44" text-anchor="middle">🎙️</text>
+  <text x="290" y="305" class="small" text-anchor="middle" fill="#777">tap karo aur sab bol do…</text>
+  <text x="108" y="344" class="tiny">"kal tak bijli ka bill bharna hai, shaam</text>
+  <text x="108" y="364" class="tiny">ko mummy ko call, Friday tak report…"</text>
+  <text x="105" y="425" class="small">🤖 3 kaam mil gaye! Bill sabse</text>
+  <text x="105" y="446" class="small">pehle, kal 10 baje yaad dilaunga.</text>
+  <text x="462" y="436" font-size="20">🔊</text>
+  <text x="155" y="512" font-size="20" text-anchor="middle" font-weight="bold">3</text>
+  <text x="155" y="530" class="tiny" text-anchor="middle">pending</text>
+  <text x="290" y="512" font-size="20" text-anchor="middle" font-weight="bold">1</text>
+  <text x="290" y="530" class="tiny" text-anchor="middle">done ✅</text>
+  <text x="425" y="512" font-size="20" text-anchor="middle" font-weight="bold">5</text>
+  <text x="425" y="530" class="tiny" text-anchor="middle">"kal kar denge"</text>
+  <text x="135" y="589" font-size="17" font-weight="bold">💸 Bijli ka bill bharo</text>
+  <text x="419" y="587" class="tiny" fill="#c92a2a">HIGH</text>
+  <text x="118" y="622" class="tiny" fill="#555">📅 due kal 6 PM · ⏰ nudge kal 10 AM · ~10 min</text>
+  <text x="140" y="661" class="tiny">App kholo  ← 2-MIN START</text>
+  <text x="140" y="686" class="tiny">Consumer number dhoondo</text>
+  <text x="140" y="711" class="tiny">UPI se pay karo, screenshot lo</text>
+  <text x="125" y="753" class="tiny">🔊 Nudge suno</text>
+  <text x="255" y="753" class="tiny">😅 Kal kar denge</text>
+  <text x="135" y="819" font-size="16" font-weight="bold">👨‍👩‍👧 Mummy ko call karo</text>
+  <text x="420" y="818" class="tiny">MED</text>
+
+  <!-- ===== REMINDER POP-UP (side drawing) ===== -->
+  <g filter="url(#rough)">
+    <rect x="610" y="640" width="370" height="170" rx="16" class="ink" stroke-width="2.6" fill="#fff4e6"/>
+    <rect x="628" y="760" width="98" height="28" rx="14" class="ink" fill="#d3f9d8"/>
+    <rect x="736" y="760" width="108" height="28" rx="14" class="ink"/>
+    <rect x="854" y="760" width="114" height="28" rx="14" class="ink"/>
+  </g>
+  <text x="630" y="672" class="small" fill="#e8590c" font-weight="bold">⏰ NUDGE TIME  🔊</text>
+  <text x="630" y="700" font-size="16" font-weight="bold">Bijli ka bill bharo</text>
+  <text x="630" y="728" class="small" fill="#e8590c">"Andhere mein rehna hai kya?</text>
+  <text x="630" y="747" class="small" fill="#e8590c"> 2 min ka kaam hai, bhar do!"</text>
+  <text x="640" y="779" class="tiny">✅ Ho gaya</text>
+  <text x="748" y="779" class="tiny">10 min baad</text>
+  <text x="864" y="779" class="tiny">😅 Kal kar denge</text>
+  <text x="610" y="838" class="note">↑ reminder pop-up + spoken nudge (Bulbul)</text>
+
+  <!-- ===== ANNOTATIONS ===== -->
+  <text x="600" y="70" font-size="34" font-weight="bold">The Blueprint ✏️</text>
+  <text x="600" y="102" class="small" fill="#777">main screen · voice agent for procrastinators</text>
+
+  <path d="M600,150 C560,140 530,110 500,98" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="148" class="note">12 languages: Hinglish + 10 Indian</text>
+  <text x="608" y="170" class="note">languages + English</text>
+
+  <path d="M600,228 C520,228 420,222 370,218" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="225" class="note">1. Speak your messy to-do list</text>
+  <text x="608" y="247" class="note">→ Saaras (speech-to-text, Hinglish OK!)</text>
+
+  <path d="M600,320 C560,350 540,380 500,412" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="312" class="note">2. Sarvam 105B = the agent's brain:</text>
+  <text x="608" y="334" class="note">tasks, tiny steps, deadlines from</text>
+  <text x="608" y="356" class="note">"kal / parso / shaam ko", nudge times</text>
+
+  <path d="M600,420 C560,425 520,430 490,434" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="420" class="note">3. Bulbul speaks the plan back</text>
+  <text x="608" y="442" class="note">in your language</text>
+
+  <path d="M600,510 C560,512 520,512 490,512" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="505" class="note">"Kal kar denge" counter =</text>
+  <text x="608" y="527" class="note">your procrastination score 😅</text>
+
+  <path d="M600,600 C560,610 530,650 490,656" class="orange" marker-end="url(#arrow)"/>
+  <text x="608" y="583" class="note">first step always under 2 min</text>
+  <text x="608" y="605" class="note">(big tasks feel small)</text>
+
+  <!-- coming soon box -->
+  <g filter="url(#rough)">
+    <rect x="975" y="150" width="200" height="300" rx="12" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-dasharray="7 6"/>
+  </g>
+  <text x="990" y="182" font-size="17" font-weight="bold" fill="#1c7ed6">Coming next ⏭</text>
+  <text x="990" y="215" class="small" fill="#1c7ed6">🎯 Prism: urgency %</text>
+  <text x="990" y="236" class="small" fill="#1c7ed6">   → priority matrix</text>
+  <text x="990" y="266" class="small" fill="#1c7ed6">📸 Document AI: photo</text>
+  <text x="990" y="287" class="small" fill="#1c7ed6">   of bill → tasks</text>
+  <text x="990" y="317" class="small" fill="#1c7ed6">🌅 Dictate: 5-min</text>
+  <text x="990" y="338" class="small" fill="#1c7ed6">   morning rant</text>
+  <text x="990" y="368" class="small" fill="#1c7ed6">🌐 Translate: any</text>
+  <text x="990" y="389" class="small" fill="#1c7ed6">   task, any language</text>
+  <text x="990" y="419" class="small" fill="#1c7ed6">🔥 savage nudges</text>
+  <text x="990" y="440" class="small" fill="#1c7ed6">   if you keep snoozing</text>
+</svg>

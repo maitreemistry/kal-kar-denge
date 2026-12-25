@@ -37,6 +37,19 @@ const PLAN_SCHEMA = {
   },
 };
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Next 9 days with weekday names, so the model never has to do date math. */
+function calendar(now: string): string {
+  const m = now.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const base = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.now();
+  const tags = [" (aaj / today)", " (kal / tomorrow)", " (parso / day after tomorrow)"];
+  return Array.from({ length: 9 }, (_, i) => {
+    const d = new Date(base + i * 86_400_000);
+    return `${d.toISOString().slice(0, 10)} ${WEEKDAYS[d.getUTCDay()]}${tags[i] ?? ""}`;
+  }).join("\n");
+}
+
 function systemPrompt(langInstruction: string, now: string, tz: string) {
   return `You are "Kal Kar Denge", a warm, witty Indian productivity agent for procrastinators.
 The user dumps everything on their mind by voice. The text is often Hinglish / code-mixed and may contain speech-recognition errors. Understand intent, not literal words.
@@ -57,6 +70,10 @@ Your job:
 OUTPUT LANGUAGE for title, steps, nudge and reply: ${langInstruction}
 All datetimes: ISO 8601 with the user's UTC offset, e.g. 2026-12-26T09:30:00+05:30.
 NOW (user's local time): ${now} (timezone: ${tz}).
+CALENDAR — use these exact dates and years, never guess:
+${calendar(now)}
+A weekday name means the next upcoming one (if it is today and the day is mostly over, use next week's).
+If a time of day the user mentions has already passed today (e.g. "shaam ko" said at night), schedule it for tomorrow.
 If there are no actionable tasks, return an empty tasks array and a playful reply asking what they need to get done.
 Respond with JSON only, matching: {"reply": string, "tasks": [{"title","steps","due_at","remind_at","priority","category","est_minutes","nudge"}]}`;
 }
@@ -71,7 +88,7 @@ async function callPlanner(messages: unknown[], structured: boolean): Promise<st
     messages,
     temperature: 0.4,
     max_tokens: 4096,
-    reasoning_effort: "low",
+    reasoning_effort: "medium",
     response_format: structured
       ? { type: "json_schema", json_schema: { name: "task_plan", schema: PLAN_SCHEMA, strict: true } }
       : { type: "json_object" },
@@ -99,6 +116,16 @@ function validDate(s: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : s;
 }
 
+/** LLMs sometimes emit last year's date (e.g. 2025 instead of 2026). Roll obvious slips forward. */
+function fixYear(iso: string | null, now: number): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (d.getTime() >= now - 86_400_000) return iso;
+  for (let i = 0; i < 2 && d.getTime() < now - 86_400_000; i++) d.setFullYear(d.getFullYear() + 1);
+  // Only accept the fix if it lands within the next ~2 months; otherwise drop the date.
+  return d.getTime() - now < 60 * 86_400_000 ? d.toISOString() : null;
+}
+
 function normalise(raw: unknown): PlanResponse {
   const obj = (raw ?? {}) as { reply?: unknown; tasks?: unknown };
   const tasks = Array.isArray(obj.tasks) ? obj.tasks : [];
@@ -107,11 +134,15 @@ function normalise(raw: unknown): PlanResponse {
     reply: typeof obj.reply === "string" ? obj.reply.slice(0, 400) : "",
     tasks: tasks.slice(0, 15).map((t): PlannedTask => {
       const x = (t ?? {}) as Record<string, unknown>;
-      const due = validDate(x.due_at);
-      let remind = validDate(x.remind_at);
+      let due = fixYear(validDate(x.due_at), now);
+      // A deadline that passed within the last day ("shaam ko" said at night) means tomorrow.
+      if (due && new Date(due).getTime() < now) due = new Date(new Date(due).getTime() + 86_400_000).toISOString();
+      let remind = fixYear(validDate(x.remind_at), now);
       if (!remind || new Date(remind).getTime() < now) {
-        // Fallback: 30 minutes from now.
-        remind = new Date(now + 30 * 60_000).toISOString();
+        // Fallback: 2 hours before the deadline, or 30 minutes from now.
+        const dueMs = due ? new Date(due).getTime() : NaN;
+        const target = dueMs > now ? Math.max(now + 10 * 60_000, dueMs - 2 * 3_600_000) : now + 30 * 60_000;
+        remind = new Date(target).toISOString();
       }
       return {
         title: String(x.title ?? "Task").slice(0, 120),
