@@ -3,6 +3,7 @@
 import type { Task } from "@/lib/types";
 import { fmtWhen, isOverdue } from "@/lib/client";
 import { getLang } from "@/lib/languages";
+import { QUADRANT_META, pct } from "@/lib/quadrants";
 
 const PRIORITY_STYLE: Record<Task["priority"], string> = {
   high: "bg-chili/15 text-chili border-chili/30",
@@ -10,7 +11,7 @@ const PRIORITY_STYLE: Record<Task["priority"], string> = {
   low: "bg-leaf/10 text-leaf border-leaf/25",
 };
 
-const CATEGORY_EMOJI: Record<Task["category"], string> = {
+export const CATEGORY_EMOJI: Record<Task["category"], string> = {
   work: "💼",
   study: "📚",
   home: "🏠",
@@ -24,6 +25,7 @@ const CATEGORY_EMOJI: Record<Task["category"], string> = {
 interface Props {
   task: Task;
   speaking: boolean;
+  highlight?: boolean;
   onToggleStep: (i: number) => void;
   onDone: () => void;
   onSnooze: () => void;
@@ -31,16 +33,17 @@ interface Props {
   onSpeak: () => void;
 }
 
-export default function TaskCard({ task, speaking, onToggleStep, onDone, onSnooze, onDelete, onSpeak }: Props) {
+export default function TaskCard({ task, speaking, highlight, onToggleStep, onDone, onSnooze, onDelete, onSpeak }: Props) {
   const locale = getLang(task.lang).locale;
   const stepsDone = task.steps.filter((s) => s.done).length;
   const overdue = !task.done && isOverdue(task.dueAt);
 
   return (
     <li
-      className={`slide-up rounded-2xl border p-4 sm:p-5 transition ${
+      id={`task-${task.id}`}
+      className={`slide-up scroll-mt-24 rounded-2xl border p-4 sm:p-5 transition ${
         task.done ? "border-line/60 bg-card/40 opacity-60" : "border-line bg-card hover:border-saffron/40"
-      }`}
+      } ${highlight ? "ring-2 ring-saffron ring-offset-2 ring-offset-ink" : ""}`}
     >
       <div className="flex items-start gap-3">
         <button
@@ -59,9 +62,18 @@ export default function TaskCard({ task, speaking, onToggleStep, onDone, onSnooz
               <span className="mr-1.5">{CATEGORY_EMOJI[task.category]}</span>
               {task.title}
             </h3>
-            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide ${PRIORITY_STYLE[task.priority]}`}>
-              {task.priority}
-            </span>
+            {task.prism && !task.done ? (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${QUADRANT_META[task.prism.quadrant].badge}`}
+                title={`Sarvam Prism: ${pct(task.prism.confidence)} confident this is "${QUADRANT_META[task.prism.quadrant].hint}". Chance it must be done in 24h: ${pct(task.prism.urgency)}`}
+              >
+                {QUADRANT_META[task.prism.quadrant].emoji} {QUADRANT_META[task.prism.quadrant].label} · {pct(task.prism.confidence)}
+              </span>
+            ) : (
+              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide ${PRIORITY_STYLE[task.priority]}`}>
+                {task.priority}
+              </span>
+            )}
             {task.snoozes > 0 && (
               <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted" title="Times snoozed">
                 😅 ×{task.snoozes}
@@ -78,6 +90,18 @@ export default function TaskCard({ task, speaking, onToggleStep, onDone, onSnooz
             )}
             {task.remindAt && !task.done && <span>⏰ Nudge {fmtWhen(task.remindAt, locale)}</span>}
             <span>⏱ ~{task.estMinutes} min</span>
+            {task.prism && !task.done && (
+              <span className="inline-flex items-center gap-1.5" title="Sarvam Prism: probability this must be done within 24 hours">
+                🎯 24h urgency
+                <span className="inline-block h-1.5 w-14 overflow-hidden rounded-full bg-line">
+                  <span
+                    className="block h-full rounded-full bg-gradient-to-r from-saffron-2 to-chili"
+                    style={{ width: pct(task.prism.urgency) }}
+                  />
+                </span>
+                {pct(task.prism.urgency)}
+              </span>
+            )}
             {task.steps.length > 0 && (
               <span>
                 ✅ {stepsDone}/{task.steps.length} steps

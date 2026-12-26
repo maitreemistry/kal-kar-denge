@@ -10,15 +10,19 @@ Kal Kar Denge then:
 
 1. **Transcribes** your voice note in Hinglish or any of 10 Indian languages, using **Sarvam Saaras**.
 2. **Plans** with **Sarvam 105B**. It pulls out every task, splits each one into tiny steps (the first step always takes under 2 minutes), works out deadlines like *kal*, *parso* and *shaam ko*, and picks the best time to remind you.
-3. **Nudges you by voice** in your language, using **Sarvam Bulbul**. The nudges sound like a caring but sarcastic elder sibling.
-4. **Tracks how often you procrastinate.** Hit "😅 Kal kar denge" to snooze a task until tomorrow, and the app counts it.
+3. **Decides what comes first** with **Sarvam Prism**. Every task gets a calibrated probability for each Eisenhower quadrant (🔥 Abhi karo, ⚡ Jaldi niptao, 📅 Plan karo, 💤 Baad mein) and a "must be done in 24 hours" score. Tap **🎯 Abhi kya karun?** ("what should I do now?") and the app picks your next task and reads its first step aloud.
+4. **Nudges you by voice** in your language, using **Sarvam Bulbul**. The nudges sound like a caring but sarcastic elder sibling. Hinglish is first transliterated into Devanagari, so Bulbul pronounces it like a native speaker.
+5. **Speaks your language.** Switch languages and **Sarvam Translate (Mayura)** translates all your tasks. Hinglish and Hindi are the same language in different scripts, so those switches use Transliterate instead.
+6. **Tracks how often you procrastinate.** Hit "😅 Kal kar denge" to snooze a task until tomorrow, and the app counts it.
 
 ## Sarvam AI products used
 
 | Product | What it does in the app |
 |---|---|
 | **Saaras** (`saaras:v4`) | Speech-to-text for the voice brain-dump, with language auto-detection |
-| **Sarvam 105B** (`sarvam-105b`) | The agent's brain: pulls out tasks, breaks them into steps and schedules them, using structured JSON output |
+| **Sarvam 105B** (`sarvam-105b`) | The agent's brain: pulls out tasks, breaks them into steps and works out *when* each one is due ("friday", "18:00"). The server then turns that into exact dates, so no date is ever hallucinated |
+| **Sarvam Prism** (`sarvam-prism`) | Decisions API: gives each task a probability for each Eisenhower quadrant plus a 24-hour urgency score. Powers the priority matrix and "Abhi kya karun?" |
+| **Mayura / Sarvam Translate** (`mayura:v1`, Transliterate) | Translates your tasks into any language you switch to, and transliterates Hinglish into Devanagari for natural speech |
 | **Bulbul** (`bulbul:v3`) | Voice replies and reminders in the language you picked |
 
 ## Languages
@@ -55,13 +59,16 @@ Open <http://localhost:3000>, allow microphone access, tap 🎙️ and start tal
 /api/transcribe ──► Sarvam Saaras (speech-to-text)
    │  transcript
    ▼
-/api/plan ──────► Sarvam 105B (JSON schema output: tasks, steps, due_at, remind_at, nudge)
+/api/plan ──────► Sarvam 105B (JSON: tasks, steps, due_day/time, nudge) ─► exact dates computed in code
    │  tasks
    ▼
-Browser (tasks saved in localStorage, reminder scheduler, notifications)
-   │  nudge text
+/api/prioritize ► Sarvam Prism (quadrant probabilities + 24h urgency per task)
+   │
    ▼
-/api/speak ─────► Sarvam Bulbul (text-to-speech) ──► 🔊
+Browser (tasks saved in localStorage, reminder scheduler, notifications, priority matrix)
+   │  nudge text                          │  switch language
+   ▼                                      ▼
+/api/speak ─► Transliterate ─► Bulbul ─► 🔊    /api/translate ─► Mayura / Transliterate
 ```
 
 - **The API key stays on the server.** The browser only talks to this app's own `/api/*` routes, never to Sarvam directly.
@@ -74,8 +81,8 @@ Next.js 16 (App Router), React 19, Tailwind CSS 4, TypeScript.
 
 ## Roadmap
 
-- [ ] Sarvam Translate / Mayura: show any task in another language, and transliterate Hinglish for more natural speech
-- [ ] Sarvam Prism: score each task's urgency and importance with a probability and sort tasks into an Eisenhower matrix
+- [x] Sarvam Translate / Mayura: show any task in another language, and transliterate Hinglish for more natural speech
+- [x] Sarvam Prism: score each task's urgency and importance with a probability and sort tasks into an Eisenhower matrix
 - [ ] Document AI: photograph a bill, notice or handwritten to-do list and turn it into tasks
 - [ ] Dictate: a long "morning rant" mode for brain-dumps longer than 30 seconds
 - [ ] Token Factory: nudges that get more savage the more you snooze

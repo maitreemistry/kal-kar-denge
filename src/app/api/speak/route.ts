@@ -23,9 +23,26 @@ export const POST = handle(async (req) => {
   let audio = cache.get(key);
   if (!audio) {
     rateLimit(req, "tts", 40, 10 * 60_000);
+
+    // Roman-script Hinglish sounds far more natural once converted to Devanagari
+    // (Sarvam Transliterate), so Bulbul pronounces Hindi words like a native speaker.
+    let spoken = clean;
+    if (language.id === "hinglish" && /[a-z]/i.test(clean)) {
+      try {
+        const t = await sarvamJson<{ transliterated_text: string }>("/transliterate", {
+          input: clean,
+          source_language_code: "en-IN",
+          target_language_code: "hi-IN",
+        });
+        spoken = t.transliterated_text || clean;
+      } catch {
+        spoken = clean; // fall back to the original text
+      }
+    }
+
     const data = await sarvamJson<TtsResponse>("/text-to-speech", {
       model: MODELS.tts,
-      text: clean,
+      text: spoken,
       language_code: language.code,
       speaker,
       pace: 1.05,

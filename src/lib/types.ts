@@ -1,4 +1,13 @@
 export type Priority = "high" | "medium" | "low";
+export type Quadrant = "do_now" | "schedule" | "quick_win" | "later";
+
+/** Sarvam Prism's verdict for a task. */
+export interface PrismScore {
+  quadrant: Quadrant;
+  confidence: number; // probability of the chosen quadrant
+  urgency: number; // probability it must be done in the next 24h
+}
+
 export type Category = "work" | "study" | "home" | "money" | "health" | "family" | "errand" | "other";
 
 /** What the planner API returns for each task. */
@@ -34,4 +43,5 @@ export interface Task {
   snoozes: number;
   reminded: boolean;
   createdAt: string;
+  prism?: PrismScore;
 }

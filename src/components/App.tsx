@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import TaskCard from "./TaskCard";
+import Matrix from "./Matrix";
+import { QUADRANT_ORDER } from "@/lib/quadrants";
 import { LANGS, getLang, type LangId } from "@/lib/languages";
 import { localNow, speak, stopSpeaking, tomorrowMorning, uid } from "@/lib/client";
-import type { PlanResponse, Task } from "@/lib/types";
+import type { PlanResponse, PrismScore, Task } from "@/lib/types";
 
 const TASKS_KEY = "kkd.tasks.v1";
 const LANG_KEY = "kkd.lang.v1";
@@ -21,8 +23,16 @@ interface Toast {
 
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 
+function quadrantRank(t: Task) {
+  return t.prism ? QUADRANT_ORDER.indexOf(t.prism.quadrant) : 1.5;
+}
+
+/** Pending first; then Sarvam Prism's quadrant; then whatever is due soonest. */
 function sortTasks(a: Task, b: Task) {
   if (a.done !== b.done) return a.done ? 1 : -1;
+  const qa = quadrantRank(a);
+  const qb = quadrantRank(b);
+  if (qa !== qb) return qa - qb;
   const ta = new Date(a.remindAt ?? a.dueAt ?? "2999-01-01").getTime();
   const tb = new Date(b.remindAt ?? b.dueAt ?? "2999-01-01").getTime();
   if (ta !== tb) return ta - tb;
@@ -53,6 +63,10 @@ export default function App() {
   const [error, setError] = useState("");
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [view, setView] = useState<"list" | "matrix">("list");
+  const [prismBusy, setPrismBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -117,6 +131,92 @@ export default function App() {
     };
   }, [fireReminder]);
 
+  // ---------- prioritizing (Sarvam Prism) ----------
+  const prioritize = useCallback(async (list?: Task[]) => {
+    const pending = (list ?? tasksRef.current).filter((t) => !t.done).slice(0, 12);
+    if (!pending.length) return;
+    setPrismBusy(true);
+    try {
+      const res = await fetch("/api/prioritize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          now: localNow().now,
+          tasks: pending.map((t) => ({
+            id: t.id,
+            title: t.title,
+            dueAt: t.dueAt,
+            estMinutes: t.estMinutes,
+            category: t.category,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Prioritizing failed.");
+      const scores = data.priorities as Record<string, PrismScore>;
+      setTasks((prev) => prev.map((t) => (scores[t.id] ? { ...t, prism: scores[t.id] } : t)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Prioritizing failed.");
+    } finally {
+      setPrismBusy(false);
+    }
+  }, []);
+
+  // ---------- translating (Sarvam Translate / Transliterate) ----------
+  const translateTasks = useCallback(async () => {
+    const target = langRef.current;
+    const foreign = tasksRef.current.filter((t) => !t.done && t.lang !== target).slice(0, 15);
+    if (!foreign.length) return;
+    setTranslating(true);
+    setError("");
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target,
+          items: foreign.map((t) => ({ id: t.id, lang: t.lang, texts: [t.title, t.nudge, ...t.steps.map((s) => s.text)] })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Translation failed.");
+      const byId = Object.fromEntries((data.items as { id: string; texts: string[] }[]).map((i) => [i.id, i.texts]));
+      setTasks((prev) =>
+        prev.map((t) => {
+          const texts = byId[t.id];
+          if (!texts) return t;
+          const [title, nudge, ...steps] = texts;
+          return {
+            ...t,
+            title: title || t.title,
+            nudge: nudge || t.nudge,
+            steps: t.steps.map((s, i) => ({ ...s, text: steps[i] || s.text })),
+            lang: data.target,
+          };
+        }),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Translation failed.");
+    } finally {
+      setTranslating(false);
+    }
+  }, []);
+
+  // ---------- "Abhi kya karun?" — pick the single next thing to do ----------
+  const whatNow = useCallback(() => {
+    const next = [...tasksRef.current].sort(sortTasks).find((t) => !t.done);
+    if (!next) {
+      setReply("Sab kaam ho gaya! 🎉 Chai pi lo.");
+      return;
+    }
+    const step = next.steps.find((s) => !s.done)?.text ?? "";
+    setView("list");
+    setFocusId(next.id);
+    setTimeout(() => document.getElementById(`task-${next.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    setTimeout(() => setFocusId((cur) => (cur === next.id ? null : cur)), 8000);
+    say(next.id, step ? `${next.title}. ${step}` : next.title, next.lang);
+  }, [say]);
+
   // ---------- planning ----------
   const runPlan = useCallback(
     async (text: string) => {
@@ -152,6 +252,7 @@ export default function App() {
         }));
         setTasks((prev) => [...created, ...prev]);
         setReply(data.reply);
+        if (created.length) prioritize([...created, ...tasksRef.current]);
         setInput("");
         if (data.reply) say("reply", data.reply, langId);
 
@@ -164,7 +265,7 @@ export default function App() {
         setPhase("idle");
       }
     },
-    [say],
+    [say, prioritize],
   );
 
   // ---------- recording ----------
@@ -246,6 +347,7 @@ export default function App() {
   const done = tasks.length - pending;
   const snoozes = tasks.reduce((n, t) => n + t.snoozes, 0);
   const busy = phase === "transcribing" || phase === "planning";
+  const foreignCount = tasks.filter((t) => !t.done && t.lang !== lang).length;
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
@@ -382,8 +484,52 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Your plan</h2>
+            {/* Translate banner */}
+            {foreignCount > 0 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/5 px-4 py-3 text-sm">
+                <span>
+                  🌐 {foreignCount} task{foreignCount > 1 ? "s are" : " is"} in another language.
+                </span>
+                <button
+                  onClick={translateTasks}
+                  disabled={translating}
+                  className="rounded-full bg-sky-300 px-4 py-1.5 text-xs font-semibold text-ink hover:bg-sky-200 disabled:opacity-50"
+                >
+                  {translating ? "Translating…" : `Translate to ${L.label}`}
+                </button>
+              </div>
+            )}
+
+            {/* Toolbar */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button
+                onClick={whatNow}
+                disabled={pending === 0}
+                className="rounded-full bg-saffron px-4 py-2 text-sm font-bold text-ink shadow-lg shadow-saffron/20 transition hover:bg-saffron-2 disabled:opacity-40"
+              >
+                🎯 Abhi kya karun?
+              </button>
+              <div className="flex rounded-full border border-line bg-card p-0.5 text-xs">
+                {(["list", "matrix"] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    className={`rounded-full px-3 py-1.5 font-medium transition ${
+                      view === v ? "bg-cream text-ink" : "text-muted hover:text-cream"
+                    }`}
+                  >
+                    {v === "list" ? "☰ List" : "▦ Priority matrix"}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => prioritize()}
+                disabled={prismBusy || pending === 0}
+                className="ml-auto text-xs text-muted hover:text-saffron-2 disabled:opacity-60"
+                title="Re-score urgency and importance with Sarvam Prism"
+              >
+                {prismBusy ? "🎯 Prism is thinking…" : "🎯 Re-prioritize"}
+              </button>
               {done > 0 && (
                 <button
                   onClick={() => setTasks((prev) => prev.filter((t) => !t.done))}
@@ -393,12 +539,26 @@ export default function App() {
                 </button>
               )}
             </div>
+
+            {view === "matrix" ? (
+              <Matrix
+                tasks={sorted}
+                onDone={(id) => update(id, (x) => ({ ...x, done: true }))}
+                onOpen={(id) => {
+                  setView("list");
+                  setFocusId(id);
+                  setTimeout(() => document.getElementById(`task-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+                  setTimeout(() => setFocusId((cur) => (cur === id ? null : cur)), 5000);
+                }}
+              />
+            ) : (
             <ul className="space-y-3">
               {sorted.map((t) => (
                 <TaskCard
                   key={t.id}
                   task={t}
                   speaking={speakingId === t.id}
+                  highlight={focusId === t.id}
                   onToggleStep={(i) =>
                     update(t.id, (x) => {
                       const steps = x.steps.map((s, j) => (j === i ? { ...s, done: !s.done } : s));
@@ -412,13 +572,14 @@ export default function App() {
                 />
               ))}
             </ul>
+            )}
           </>
         )}
       </section>
 
       <footer className="mt-12 text-center text-xs text-muted">
-        Powered by <span className="text-cream">Sarvam AI</span> · Saaras (speech) · Sarvam 105B (planning) · Bulbul
-        (voice)
+        Powered by <span className="text-cream">Sarvam AI</span> · Saaras (speech) · Sarvam 105B (planning) · Prism
+        (priorities) · Mayura (translation) · Bulbul (voice)
       </footer>
 
       {/* Reminder toasts */}
